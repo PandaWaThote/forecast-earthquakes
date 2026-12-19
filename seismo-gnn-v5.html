@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>SeismoQuake GNN v5.0 (Target Focus)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1320;--pn:#161d2e;--ln:#26324a;--ink:#e6ecf7;--mu:#8d9bb8;--tr:#4fd1e0;--al:#ff5a6e;--wn:#f2b84b;--ok:#6fdc9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans","Noto Sans Myanmar",system-ui,sans-serif}
+h1,h2,h3{margin:0;font-weight:600}h2{font-size:15px;margin-bottom:8px}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:14px}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:12px}
+.warn{border-color:#6b4d1c;background:#2a2112}.warn h2{color:var(--wn)}.warn p{margin:6px 0}
+.btn{background:var(--tr);color:#06222a;border:0;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--ln)}.btn:disabled{opacity:.5;cursor:wait}
+.btn.sm{padding:4px 9px;font-size:12px}
+.badge{font:600 12px monospace;padding:3px 9px;border-radius:99px;border:1px solid var(--ln);color:var(--mu)}
+.badge.run{color:var(--wn);border-color:var(--wn)}.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.err{color:var(--al);border-color:var(--al)}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:12px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.seg{display:flex;flex-direction:column;gap:5px}
+.seg label{border:1px solid var(--ln);border-radius:6px;padding:6px 10px;cursor:pointer;display:block}
+.seg input{display:none}.seg input:checked+span{color:var(--tr);font-weight:600}.seg label:has(input:checked){border-color:var(--tr);background:#12303a}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f label{font-size:12px;color:var(--mu);display:block}
+input[type=number],input[type=date],input[type=text],select{width:100%;background:#0b1019;border:1px solid var(--ln);border-radius:6px;padding:7px;color:var(--ink)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tab{flex:1;padding:8px;border:1px solid var(--ln);background:transparent;border-radius:6px;cursor:pointer;color:var(--mu)}
+.tab.on{background:#12303a;color:var(--tr);border-color:var(--tr)}
+#map{height:420px;border-radius:8px;border:1px solid var(--ln);margin-bottom:8px}
+.res{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.res div{background:#0b1019;border:1px solid var(--ln);border-radius:6px;padding:8px}
+.res small{color:var(--mu);display:block;font-size:11px}.res b{font-size:18px;color:var(--al)}.res .w{grid-column:1/3}
+#logs{background:#080c14;border:1px solid var(--ln);border-radius:6px;padding:8px;height:170px;overflow:auto;font:12px/1.5 monospace;color:#9fe8f0}
+#logs .e{color:var(--al)}#logs .g{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--ln)}th{color:var(--mu);font-weight:600;cursor:default}
+tr.cl{cursor:pointer}tr.cl:hover{background:#1b2540}
+.bar{height:6px;background:#0b1019;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--tr)}
+.rule{display:grid;grid-template-columns:1fr 70px 38px;gap:8px;align-items:center;padding:3px 0;font-size:13px}.rule.on i{background:var(--al)}
+.mu{color:var(--mu);font-size:12px}details{font-size:13px}details a{color:var(--tr)}
+.scroll{max-height:300px;overflow:auto}.maplibregl-popup-content{color:#10141f}#sdet h3{font-size:13px;margin:10px 0 4px;color:var(--tr)}
+</style></head><body>
+
+<!-- HOME (original landing page, kept) -->
+<section id="home" class="wrap">
+ <h1 style="font-size:26px;margin:18px 0">Seismo-GNN System</h1>
+ <div class="box warn">
+  <h2>⚠️ သတိပေးချက် (DISCLAIMER)</h2>
+  <p>ဤအက်ပ်သည် ငလျင်အခြေအနေကို <b>ခန့်မှန်းချက် (Estimation)</b> အနေဖြင့်သာ ဖော်ပြခြင်းဖြစ်ပါသည်။ <b>၁၀၀% အပြည့်အဝ မယုံကြည်ပါနှင့်။</b></p>
+  <p>ဤခန့်မှန်းချက်များသည် ပညာရေးနှင့် ကိုယ်ပိုင်လေ့လာရန် ရည်ရွယ်ချက် (Educational Purpose) အတွက်သာ ဖြစ်ပါသည်။ အက်ပ်သည် စမ်းသပ်ဆဲအဆင့် (Testing Stage) တွင်သာ ရှိပါသေးသည်။ မျက်ကန်းယုံကြည်မှုဖြင့် စိုးရိမ်ပူပန်နေမည့်အစား ခန့်မှန်းခြေအခြေအနေကိုသာ သိရှိနိုင်ရန် ကြိုးပမ်းထားခြင်း ဖြစ်ပါသည်။</p>
+ </div>
+ <button class="btn" id="launch">Launch Seismo-GNN v5.0</button>
+ <p class="mu">System Status: Standby | Current Build: v5.0 (Target Focus, evolved from v4.2.1)</p>
+</section>
+
+<main id="app" class="wrap" hidden>
+ <header><h1 style="font-size:19px">SEISMO-GNN V5.0 TARGET</h1><div><span class="badge" id="status">STANDBY</span> <button class="btn sec sm" id="home-btn">Home</button></div></header>
+ <div class="box warn"><h2>⚠️ သတိပေးချက် (DISCLAIMER)</h2>
+  <p>ဤအက်ပ်သည် ငလျင်အခြေအနေကို <b>ခန့်မှန်းချက် (Estimation)</b> အနေဖြင့်သာ ဖော်ပြခြင်းဖြစ်ပါသည်။ <b>၁၀၀% အပြည့်အဝ မယုံကြည်ပါနှင့်။</b></p>
+  <p>ဤခန့်မှန်းချက်များသည် ပညာရေးနှင့် ကိုယ်ပိုင်လေ့လာရန် ရည်ရွယ်ချက် (Educational Purpose) အတွက်သာ ဖြစ်ပါသည်။ အက်ပ်သည် စမ်းသပ်ဆဲအဆင့် (Testing Stage) တွင်သာ ရှိပါသေးသည်။ မျက်ကန်းယုံကြည်မှုဖြင့် စိုးရိမ်ပူပန်နေမည့်အစား ခန့်မှန်းခြေအခြေအနေကိုသာ သိရှိနိုင်ရန် ကြိုးပမ်းထားခြင်း ဖြစ်ပါသည်။</p></div>
+
+ <div class="grid">
+ <div> <!-- LEFT: controls -->
+  <div class="tabs"><button class="tab on" data-t="fc">Forecast</button><button class="tab" data-t="hist">History</button><button class="tab" data-t="saved">Saved</button></div>
+
+  <div class="pane" id="p-fc">
+   <div class="box"><h2>⚠️ TARGET PRIORITY</h2>
+    <div class="mu">TARGET MAGNITUDE</div>
+    <div class="seg" style="margin:6px 0 10px">
+     <label><input type="radio" name="tm" value="4"><span>Mag 4.0+ (Local)</span></label>
+     <label><input type="radio" name="tm" value="5"><span>Mag 5.0+ (Moderate)</span></label>
+     <label><input type="radio" name="tm" value="6" checked><span>* Mag 6.0+ (Major)</span></label>
+     <label><input type="radio" name="tm" value="7"><span>Mag 7.0+ (Severe)</span></label>
+     <label><input type="radio" name="tm" value="8"><span>Mag 8.0+ (Catastrophic)</span></label>
+    </div>
+    <div class="mu">FILTER NOISE</div>
+    <div class="seg" style="margin:6px 0">
+     <label><input type="radio" name="nz" value="1" checked><span>* ON (Remove Aftershocks)</span></label>
+     <label><input type="radio" name="nz" value="0"><span>OFF (All Data)</span></label></div>
+    <div class="mu">*AI will overtrain on events matching your target.</div></div>
+
+   <div class="box"><h2>Region Config</h2>
+    <div class="f">
+     <div><label>LATITUDE</label><input type="number" id="lat" value="21.5" step="any"></div>
+     <div><label>LONGITUDE</label><input type="number" id="lon" value="96" step="any"></div>
+     <div><label>RADIUS (deg)</label><input type="number" id="rad" value="10" step="any"></div>
+     <div><label>HISTORY (days)</label><input type="number" id="days" value="730"></div></div>
+    <label class="mu" style="display:block;margin:8px 0"><input type="checkbox" id="ft"> Fine-tune from latest saved model</label>
+    <button class="btn" id="go" style="width:100%">START ANALYSIS</button></div>
+
+   <div class="box"><h2>TARGET FORECAST RESULT</h2>
+    <div class="res">
+     <div><small>MAGNITUDE</small><b id="r-mag">--</b></div><div><small>DEPTH</small><b id="r-depth">--</b></div>
+     <div><small>EST. ARRIVAL</small><b id="r-eta">--</b></div><div><small>P(target, 7 d)</small><b id="r-prob">--</b></div>
+     <div class="w"><small>LOCATION</small><span id="r-loc">--</span></div>
+     <div class="w"><small>Primary Precursor</small><span id="r-prec">--</span></div>
+     <div class="w"><small>Validation skill (AUC)</small><span id="r-skill">--</span></div></div><button class="btn" id="save" disabled style="width:100%;margin-top:8px">SAVE RESULT</button></div>
+
+   <div class="box"><h2>Earthquake Rules</h2><div id="rules" class="mu">Run an analysis to evaluate the rules.</div></div>
+  </div>
+
+  <div class="pane" id="p-hist" hidden>
+   <div class="box"><h2>Historical Earthquakes</h2>
+    <div class="f">
+     <div><label>FROM DATE</label><input type="date" id="hf"></div><div><label>TO DATE</label><input type="date" id="ht"></div>
+     <div><label>LATITUDE</label><input type="number" id="hlat" value="21.5" step="any"></div><div><label>LONGITUDE</label><input type="number" id="hlon" value="96" step="any"></div>
+     <div><label>RADIUS (km)</label><input type="number" id="hrad" value="500"></div><div><label>MIN MAG</label><input type="number" id="hmin" value="4" step="0.1"></div></div>
+    <p class="mu">Click the map or search a place to set the location.</p>
+    <button class="btn" id="hgo" style="width:100%">SHOW EARTHQUAKES</button></div>
+   <div class="box"><h2>Results <span class="mu" id="hsum"></span></h2>
+    <select id="hsort" style="margin-bottom:6px"><option value="t">Newest first</option><option value="m">Largest first</option></select>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Mag</th><th>Depth</th><th>Place</th></tr></thead><tbody id="hbody"><tr><td colspan="4" class="mu">Pick a date range and search.</td></tr></tbody></table></div></div>
+  </div>
+
+  <div class="pane" id="p-saved" hidden>
+   <div class="box"><h2>Saved results (IndexedDB)</h2>
+    <p class="mu">Results are saved only when you press SAVE RESULT. Each save keeps inputs, outputs, events, grid probabilities, rules, logs and model weights on this device.</p>
+    <div class="scroll"><table><tbody id="sbody"></tbody></table></div>
+    <button class="btn sec sm" id="sexp" style="margin-top:8px">Export all (JSON)</button><div id="sdet"></div></div>
+  </div>
+ </div>
+
+ <div> <!-- RIGHT: map + panels -->
+  <select id="bm" style="margin-bottom:6px"><option value="dark">Basemap: Dark (CARTO)</option><option value="light">Basemap: Light (CARTO Voyager)</option><option value="osm">Basemap: Streets (OpenStreetMap)</option><option value="topo">Basemap: Terrain (OpenTopoMap)</option><option value="earth">Basemap: Earth relief (NASA GIBS)</option></select>
+  <div id="map"></div>
+  <div class="f" style="margin-bottom:12px"><input type="text" id="q" placeholder="Search a place (free OpenStreetMap search)"><button class="btn sec" id="qgo">Find place</button></div>
+  <div class="box"><h2>Training Logs (Priority Mode)</h2><div id="logs"><div>&gt; System v5.0 Ready.</div><div>&gt; Select Target Magnitude to begin.</div></div></div>
+  <div class="box"><h2>Seismic Stress Attention</h2>
+   <table><thead><tr><th>Date</th><th>Mag</th><th>Influence</th></tr></thead><tbody id="att"><tr><td>--</td><td></td><td></td></tr></tbody></table></div>
+  <div class="box"><details><summary><b>Method notes: research behind v5.0</b></summary>
+   <ul class="mu">
+    <li>Graph + Transformer hybrids: <a target="_blank" rel="noopener" href="https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2025.1690476/full">SeismoQuakeGNN (Frontiers in AI, 2025)</a>.</li>
+    <li>Fault-aware graph embeddings: <a target="_blank" rel="noopener" href="https://research.itu.edu.tr/en/publications/deep-quake-dynamics-a-multimodal-fault-aware-approach-to-earthqua/">Deep Quake Dynamics (Geoscience Data Journal, 2026)</a>.</li>
+    <li>Graph attention + foundation models for nowcasting: <a target="_blank" rel="noopener" href="https://arxiv.org/html/2408.11990v1">GNNCoder / MultiFoundationQuake</a>.</li>
+    <li>Neural point processes vs ETAS: <a target="_blank" rel="noopener" href="https://par.nsf.gov/biblio/10473631">RECAST (GRL 2023)</a>, <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2410.08226v3">EarthquakeNPP benchmark (TMLR 2026)</a>; SCEC 2025 results show ETAS still wins on many sequences, so v5.0 reports an ETAS-like baseline next to the GNN.</li>
+    <li>Used here: attention message passing over a spatial cell graph (distance + ETAS-activity attention, 2 hops), a trained logistic readout with class-weighting for the target, Gardner–Knopoff declustering, and 7 physics rules (b-value, Omori–Utsu, Båth, foreshock acceleration, Benioff strain, quiescence, neighbour stress transfer) applied as odds multipliers.</li></ul></details></div>
+ </div></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tick=()=>new Promise(r=>setTimeout(r)),cl=v=>Math.max(0,Math.min(1,v)),sg=z=>1/(1+Math.exp(-z));
+let LOGS=[],map,pick='fc',busy=false,CUR=null;
+function log(m,c){LOGS.push([m,c||'']);const d=document.createElement('div');d.textContent='> '+m;if(c)d.className=c;$('#logs').append(d);$('#logs').scrollTop=1e9}
+function setStatus(t,c){const s=$('#status');s.textContent=t;s.className='badge '+(c||'')}
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const day=t=>new Date(t).toISOString().slice(0,10);
+
+/* ---------- IndexedDB ---------- */
+const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open('seismo-gnn',1);r.onupgradeneeded=()=>r.result.createObjectStore('runs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const db=await DB();return new Promise((res,rej)=>{const t=db.transaction('runs',mode);const rq=fn(t.objectStore('runs'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})}
+const saveRun=o=>tx('readwrite',s=>s.add(o)),allRuns=()=>tx('readonly',s=>s.getAll()),getRun=id=>tx('readonly',s=>s.get(id)),delRun=id=>tx('readwrite',s=>s.delete(id));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+/* ---------- Map (MapLibre GL JS + free raster tiles, no API key) ---------- */
+let mapReady=false;const Q=[],ready=fn=>mapReady?fn():Q.push(fn),EMPTY={type:'FeatureCollection',features:[]};
+const fcol=a=>({type:'FeatureCollection',features:a}),pt=(lo,la,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[lo,la]},properties:p||{}});
+const poly=(c,p)=>({type:'Feature',geometry:{type:'Polygon',coordinates:[c]},properties:p||{}}),ring=c=>({type:'Feature',geometry:{type:'LineString',coordinates:c},properties:{}});
+const setSrc=(id,d)=>{const x=map.getSource(id);if(x)x.setData(d)};
+function circ(la,lo,rk){const c=[],r=Math.PI/180;for(let i=0;i<=64;i++){const b=i/64*2*Math.PI,d=rk/6371,l1=la*r,n1=lo*r,l2=Math.asin(Math.sin(l1)*Math.cos(d)+Math.cos(l1)*Math.sin(d)*Math.cos(b)),n2=n1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(l1),Math.cos(d)-Math.sin(l1)*Math.sin(l2));c.push([n2/r,l2/r])}return c}
+const OA='&copy; OpenStreetMap contributors',ABC=['a','b','c'];
+const BM={dark:{t:ABC.map(x=>`https://${x}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png`),z:19,a:OA+' &copy; CARTO'},
+ light:{t:ABC.map(x=>`https://${x}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png`),z:19,a:OA+' &copy; CARTO'},
+ osm:{t:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],z:19,a:OA},
+ topo:{t:ABC.map(x=>`https://${x}.tile.opentopomap.org/{z}/{x}/{y}.png`),z:17,a:OA+', SRTM | &copy; OpenTopoMap'},
+ earth:{t:['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'],z:8,a:'Imagery &copy; NASA GIBS / Blue Marble'}};
+const ORDER=['dark','light','osm','topo','earth'],MCOL=['step',['get','m'],'#8fd3e8',4,'#f2b84b',5,'#ff9f43',6,'#ff5a6e',7,'#ff2d55'];
+function useBase(k){ORDER.forEach(o=>map.setLayoutProperty('bm-'+o,'visibility',o===k?'visible':'none'));$('#bm').value=k}
+function showTab(t){['fc-cells','fc-cells-ln','fc-region','fc-ev','fc-focus'].forEach(l=>map.setLayoutProperty(l,'visibility',t==='fc'?'visible':'none'));map.setLayoutProperty('hs-ev','visibility',t==='hs'?'visible':'none')}
+function popEv(q,ll){new maplibregl.Popup().setLngLat(ll).setHTML(`<b>M${(+q.m).toFixed(1)}</b> · ${esc(q.p||'')}<br>${new Date(+q.t).toUTCString()}<br>Depth ${(+q.z).toFixed(1)} km`+(q.s?`<br><span style="color:#666">Source: ${esc(q.s)}</span>`:'')).addTo(map)}
+function fit(cs){const b=cs.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(cs[0],cs[0]));map.fitBounds(b,{padding:40,maxZoom:8})}
+function initMap(){
+ const src={},lay=[];
+ ORDER.forEach(k=>{src['bm-'+k]={type:'raster',tiles:BM[k].t,tileSize:256,maxzoom:BM[k].z,attribution:BM[k].a};lay.push({id:'bm-'+k,type:'raster',source:'bm-'+k,layout:{visibility:k==='dark'?'visible':'none'}})});
+ map=new maplibregl.Map({container:'map',style:{version:8,sources:src,layers:lay},center:[96,21.5],zoom:4});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ const ok={},bad={};let cur='dark'; // auto-switch if the active basemap is blocked
+ map.on('data',e=>{if(e.tile&&e.sourceId)ok[e.sourceId]=1});
+ map.on('error',e=>{const id=e.sourceId;if(!id||id.indexOf('bm-')!==0||ok[id])return;bad[id]=(bad[id]||0)+1;if(bad[id]===6&&id==='bm-'+cur){cur=ORDER[(ORDER.indexOf(cur)+1)%ORDER.length];useBase(cur);log('A basemap refused to load; switched to another free basemap.','e')}});
+ map.on('load',()=>{
+  ['fc-cells','fc-ev','fc-focus','fc-region','hs-ev','pin','pin-r'].forEach(id=>map.addSource(id,{type:'geojson',data:EMPTY}));
+  map.addLayer({id:'fc-cells',type:'fill',source:'fc-cells',paint:{'fill-color':'#ff5a6e','fill-opacity':['*',.5,['get','r']]}});
+  map.addLayer({id:'fc-cells-ln',type:'line',source:'fc-cells',paint:{'line-color':'#4fd1e0','line-width':['case',['get','top'],2.5,.5]}});
+  map.addLayer({id:'fc-region',type:'line',source:'fc-region',paint:{'line-color':'#4fd1e0','line-width':1,'line-dasharray':[3,3]}});
+  ['fc-ev','hs-ev'].forEach(id=>map.addLayer({id,type:'circle',source:id,paint:{'circle-radius':['+',1.5,['*',.9,['get','m']]],'circle-color':MCOL,'circle-opacity':.45,'circle-stroke-color':MCOL,'circle-stroke-width':1}}));
+  map.addLayer({id:'fc-focus',type:'circle',source:'fc-focus',paint:{'circle-radius':10,'circle-color':'#ff5a6e','circle-opacity':.15,'circle-stroke-color':'#ff5a6e','circle-stroke-width':3}});
+  map.addLayer({id:'pin-r',type:'line',source:'pin-r',paint:{'line-color':'#4fd1e0','line-width':1,'line-dasharray':[2,2]}});
+  map.addLayer({id:'pin',type:'circle',source:'pin',paint:{'circle-radius':6,'circle-color':'#4fd1e0','circle-stroke-color':'#ffffff','circle-stroke-width':2}});
+  showTab(pick);
+  const hp=new maplibregl.Popup({closeButton:false,closeOnClick:false});
+  map.on('mousemove','fc-cells',e=>hp.setLngLat(e.lngLat).setHTML(`P(M${CUR?CUR.params.T:''}+, 7 d) ${(e.features[0].properties.v*100).toFixed(2)}%`).addTo(map));
+  map.on('mouseleave','fc-cells',()=>hp.remove());
+  ['fc-ev','hs-ev'].forEach(l=>{map.on('click',l,e=>popEv(e.features[0].properties,e.lngLat));map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')});
+  mapReady=true;Q.splice(0).forEach(f=>f());
+ });
+ map.on('click',e=>{if(!mapReady)return;if(map.queryRenderedFeatures(e.point,{layers:['fc-ev','hs-ev']}).length)return;setPick(e.lngLat.lat,e.lngLat.lng)});
+}
+function setPick(la,lo){
+ const h=pick==='hs';$(h?'#hlat':'#lat').value=la.toFixed(3);$(h?'#hlon':'#lon').value=lo.toFixed(3);
+ const rk=h?(+$('#hrad').value||0):(+$('#rad').value||0)*111.19;
+ ready(()=>{setSrc('pin',fcol([pt(lo,la)]));setSrc('pin-r',fcol([ring(circ(la,lo,rk))]))});
+}
+async function findPlace(){
+ const q=$('#q').value.trim();if(!q)return;
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();
+  if(!j.length){alert('Place not found.');return}
+  const la=+j[0].lat,lo=+j[0].lon;setPick(la,lo);map.flyTo({center:[lo,la],zoom:6})}catch(e){alert('Place search failed: '+e.message)}
+}
+
+/* ---------- USGS data (free, no key) ---------- */
+let SRC='';
+async function usgsRaw(p){
+ const q=new URLSearchParams({format:'geojson',orderby:'time',limit:20000,...p});
+ const r=await fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?'+q);
+ if(!r.ok)throw Error('USGS error '+r.status);
+ const j=await r.json();
+ return j.features.filter(f=>f.properties.mag!=null).map(f=>({t:f.properties.time,m:f.properties.mag,p:f.properties.place||'',lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],z:f.geometry.coordinates[2],s:'USGS'}));
+}
+async function emscRaw(p){ // EMSC SeismicPortal FDSN service (free, no key)
+ const q=new URLSearchParams({format:'json',orderby:'time',limit:20000,start:p.starttime,end:p.endtime,lat:p.latitude,lon:p.longitude,maxradius:p.maxradius,minmag:p.minmagnitude});
+ const r=await fetch('https://www.seismicportal.eu/fdsnws/event/1/query?'+q);
+ if(!r.ok)throw Error('EMSC error '+r.status);
+ const j=await r.json();
+ return j.features.filter(f=>f.properties.mag!=null).map(f=>({t:Date.parse(f.properties.time),m:f.properties.mag,p:f.properties.flynn_region||'',lon:f.properties.lon??f.geometry.coordinates[0],lat:f.properties.lat??f.geometry.coordinates[1],z:f.properties.depth??Math.abs(f.geometry.coordinates[2]||0),s:'EMSC'}));
+}
+async function usgs(p){ // merged USGS + EMSC catalog, duplicates removed
+ const [a,b]=await Promise.allSettled([usgsRaw(p),emscRaw(p)]);
+ if(a.status==='rejected'&&b.status==='rejected')throw Error('Both catalogs failed: '+a.reason.message+' / '+b.reason.message);
+ const us=(a.value||[]).sort((x,y)=>x.t-y.t),em=(b.value||[]).filter(e=>!isNaN(e.t)).sort((x,y)=>x.t-y.t),out=[...us];let j=0,dup=0;
+ for(const e of em){while(j<us.length&&us[j].t<e.t-9e4)j++;let d=false;
+  for(let k=j;k<us.length&&us[k].t<=e.t+9e4;k++)if(Math.abs(us[k].m-e.m)<=.7&&km(us[k],e)<=75){d=true;break}
+  if(d)dup++;else out.push(e)}
+ SRC=`USGS ${a.status==='fulfilled'?us.length:'failed ('+a.reason.message+')'} | EMSC ${b.status==='fulfilled'?em.length:'failed ('+b.reason.message+')'} | ${dup} duplicates merged`;
+ return out;
+}
+const mcol=m=>m>=7?'#ff2d55':m>=6?'#ff5a6e':m>=5?'#ff9f43':m>=4?'#f2b84b':'#8fd3e8';
+
+/* ---------- History view ---------- */
+let HIST=[],HL=[];
+async function hist(){
+ const f=$('#hf').value,t=$('#ht').value,la=+$('#hlat').value,lo=+$('#hlon').value,rk=+$('#hrad').value,mm=+$('#hmin').value;
+ if(!f||!t||isNaN(la)||isNaN(lo)||!(rk>0)){alert('Set dates, location and radius.');return}
+ $('#hgo').disabled=true;$('#hsum').textContent='loading…';
+ try{HIST=await usgs({starttime:f,endtime:t+'T23:59:59',latitude:la,longitude:lo,maxradius:rk/111.19,minmagnitude:mm});
+  HIST=HIST.filter(e=>km({lat:la,lon:lo},e)<=rk);drawHist();
+ }catch(e){$('#hsum').textContent='';alert(e.message)}
+ $('#hgo').disabled=false;
+}
+function drawHist(){
+ HL=[...HIST];HL.sort($('#hsort').value==='m'?(a,b)=>b.m-a.m:(a,b)=>b.t-a.t);
+ const mx=HIST.reduce((a,e)=>Math.max(a,e.m),0);
+ $('#hsum').textContent=HIST.length?`${HIST.length} events, largest M${mx.toFixed(1)} (${SRC})`:'no events';
+ $('#hbody').innerHTML=HL.slice(0,500).map((e,i)=>`<tr class="cl" data-i="${i}"><td>${day(e.t)}</td><td style="color:${mcol(e.m)}">${e.m.toFixed(1)}</td><td>${(+e.z).toFixed(0)} km</td><td>${esc(e.p)}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">No earthquakes for this date range and place.</td></tr>';
+ ready(()=>{setSrc('hs-ev',fcol(HL.map(e=>pt(e.lon,e.lat,{m:e.m,p:e.p,t:e.t,z:e.z,s:e.s}))));if(HL.length)fit(HL.map(e=>[e.lon,e.lat]))});
+ $$('#hbody tr.cl').forEach(r=>r.onclick=()=>{const e=HL[+r.dataset.i];map.flyTo({center:[e.lon,e.lat],zoom:8});popEv({m:e.m,p:e.p,t:e.t,z:e.z,s:e.s},[e.lon,e.lat])});
+}
+
+/* ---------- Seismology helpers ---------- */
+function estMc(ev){const h={};ev.forEach(e=>{const k=Math.round(e.m*10);h[k]=(h[k]||0)+1});let b=0,bk=25;for(const k in h)if(h[k]>b){b=h[k];bk=+k}return bk/10+.2}
+const bval=(ms,Mc)=>ms.length<10?null:.4343/(ms.reduce((a,b)=>a+b,0)/ms.length-(Mc-.05));
+function decluster(ev){ // Gardner-Knopoff windows
+ const keep=ev.map(()=>true),idx=[...ev.keys()].sort((a,b)=>ev[b].m-ev[a].m);
+ for(const i of idx){if(!keep[i])continue;const a=ev[i],D=10**(.1238*a.m+.983),Td=(a.m>=6.5?10**(.032*a.m+2.7389):10**(.5409*a.m-.547))*864e5;
+  for(let j=0;j<ev.length;j++){if(j===i||!keep[j]||ev[j].m>=a.m)continue;const dt=ev[j].t-a.t;if(dt>-Td*.1&&dt<Td&&km(a,ev[j])<D)keep[j]=false}}
+ return ev.filter((_,i)=>keep[i]);
+}
+function auc(sc,y){const n=sc.length,o=[...Array(n).keys()].sort((a,b)=>sc[a]-sc[b]);let rs=0,np=0;o.forEach((i,r)=>{if(y[i]){rs+=r+1;np++}});const nn=n-np;return np&&nn?(rs-np*(np+1)/2)/(np*nn):null}
+function stats(E,t,Mc,bB){
+ const D=864e5;let c7=0,c30=0,pv=0,mx=0,sr=0,sp=0,eta=0;const ms=[];
+ for(const e of E){if(e.t>=t)break;const a=(t-e.t)/D;if(a>365)continue;
+  eta+=10**(.8*(e.m-Mc))/Math.pow(a+.05,1.1);
+  if(a<=30){c30++;ms.push(e.m);if(e.m>mx)mx=e.m;sr+=10**(.75*(e.m-Mc));if(a<=7)c7++}
+  else if(a<=180){pv++;if(a<=60)sp+=10**(.75*(e.m-Mc))}}
+ const b=bval(ms,Mc);
+ return {c7,c30,pv,mx,sr,sp,eta,b,x:[Math.log1p(c30),Math.log1p(c7),mx?mx-Mc:0,Math.log1p(sr),Math.log1p(eta),b==null?0:Math.max(-1,Math.min(1,bB-b)),Math.log1p(c30)-Math.log1p(pv/5)]};
+}
+const RN=['b-value drop (Gutenberg–Richter)','Omori–Utsu aftershock decay','Båth headroom (large recent event)','Foreshock acceleration','Benioff strain acceleration','Seismic quiescence gap','Neighbour stress transfer (graph)'],RW=[.35,.3,.25,.3,.25,.2,.25];
+function rules(s,T,bB,nb){
+ const rec=s.c7/7,old=(s.c30-s.c7)/23;
+ return [s.b==null?0:cl((bB-s.b)/.3),cl(Math.log10(1+s.eta)/2),s.mx?cl((s.mx-(T-2))/1.5):0,s.c30>=5?cl((rec/(old+.05)-1)/3):0,s.sr>0?cl(Math.log2(s.sr/(s.sp+1))/3):0,s.pv>=10?cl((.5-s.c30/(s.pv/5))/.5):0,cl(nb/2.5)];
+}
+
+/* ---------- Forecast pipeline ---------- */
+async function run(){
+ if(busy)return;busy=true;$('#go').disabled=true;$('#save').disabled=true;$('#logs').innerHTML='';LOGS=[];
+ try{
+  const T=+$('input[name=tm]:checked').value,noise=$('input[name=nz]:checked').value==='1',lat=+$('#lat').value,lon=+$('#lon').value,rad=+$('#rad').value,days=+$('#days').value,ft=$('#ft').checked;
+  if([lat,lon,rad,days].some(isNaN)||rad<=0||days<60)throw Error('Check Region Config (history must be at least 60 days).');
+  setStatus('FETCHING','run');log(`Target M${T}+ | noise filter ${noise?'ON':'OFF'} | region ${lat},${lon} r=${rad}° | ${days} d`);
+  const now=Date.now(),start=now-days*864e5;
+  let ev=await usgs({starttime:new Date(start).toISOString(),endtime:new Date(now).toISOString(),latitude:lat,longitude:lon,maxradius:rad,minmagnitude:Math.max(2.5,T-3)});
+  ev.sort((a,b)=>a.t-b.t);log(`Catalog sources: ${SRC}`);log(`Merged catalog: ${ev.length} events`);
+  if(ev.length<30)throw Error('Not enough events. Increase radius or history, or lower the target.');
+  const Mc=estMc(ev);ev=ev.filter(e=>e.m>=Mc);log(`Completeness Mc≈${Mc.toFixed(1)} → ${ev.length} events`);
+  if(noise){const n=ev.length;ev=decluster(ev);log(`Gardner–Knopoff declustering removed ${n-ev.length} aftershocks`)}
+  if(ev.length<25)throw Error('Too few events after filtering. Turn noise filter OFF or widen the region.');
+  setStatus('TRAINING','run');
+  const g={N:5,lat0:lat-rad,dlat:2*rad/5};const dn=Math.min(rad/Math.max(Math.cos(lat*Math.PI/180),.2),179);g.lon0=lon-dn;g.dlon=2*dn/5;const N=25;
+  const cell=e=>Math.min(4,Math.max(0,Math.floor((e.lat-g.lat0)/g.dlat)))*5+Math.min(4,Math.max(0,Math.floor((e.lon-g.lon0)/g.dlon)));
+  const nodes=Array.from({length:N},()=>[]);ev.forEach(e=>{e.k=cell(e);nodes[e.k].push(e)});
+  const cen=[...Array(N).keys()].map(k=>({lat:g.lat0+(Math.floor(k/5)+.5)*g.dlat,lon:g.lon0+(k%5+.5)*g.dlon}));
+  const sig=rad*111/2.5,dist=cen.map(a=>cen.map(b=>km(a,b)));
+  const bB=bval(ev.filter(e=>e.t<start+.5*(now-start)).map(e=>e.m),Mc)||1;log(`Baseline b-value ${bB.toFixed(2)} | graph: ${N} cell nodes, attention σ=${sig.toFixed(0)} km`);
+  const featsAt=t=>nodes.map(E=>stats(E,t,Mc,bB));
+  const prop=S=>{const x=S.map(s=>s.x),F=x[0].length;
+   const A=x.map((_,i)=>{const w=x.map((xj,j)=>i===j?0:Math.exp(-dist[i][j]/sig)*(1+xj[4])),z=w.reduce((a,b)=>a+b,0)||1;return w.map(v=>v/z)});
+   const mul=m=>x.map((_,i)=>{const r=new Array(F).fill(0);for(let j=0;j<N;j++){const a=A[i][j];if(a>1e-9)for(let f=0;f<F;f++)r[f]+=a*m[j][f]}return r});
+   const a1=mul(x),a2=mul(a1);return {rows:x.map((r,i)=>[...r,...a1[i],...a2[i]]),a1,A}};
+  const H=7,Lb=30,X=[],MXF=[];
+  for(let t=start+Lb*864e5;t+H*864e5<=now;t+=3*864e5){const P=prop(featsAt(t));for(let k=0;k<N;k++){let mf=0;for(const e of nodes[k])if(e.t>t&&e.t<=t+H*864e5&&e.m>mf)mf=e.m;X.push(P.rows[k]);MXF.push(mf)}await 0}
+  if(X.length<N*15)throw Error('History too short to train. Use a longer history.');
+  const trN=Math.floor(X.length*.8);log(`Training windows: ${X.length/N} (7-day horizon, 30-day lookback) | chronological 80/20 split`);
+  let LM=T;const pos=m=>MXF.slice(0,trN).filter(v=>v>=m).length;
+  while(pos(LM)<15&&LM>Mc+.5)LM-=.5;if(LM<T)log(`Only ${pos(T)} M${T}+ cases in training → learning M${LM.toFixed(1)}+ and scaling to M${T}+ by Gutenberg–Richter`,'e');
+  const D=X[0].length,mu=new Array(D).fill(0),sd=new Array(D).fill(0);
+  for(let i=0;i<trN;i++)for(let d=0;d<D;d++)mu[d]+=X[i][d]/trN;
+  for(let i=0;i<trN;i++)for(let d=0;d<D;d++)sd[d]+=(X[i][d]-mu[d])**2/trN;sd.forEach((v,d)=>sd[d]=Math.sqrt(v)||1);
+  const Z=X.map(r=>r.map((v,d)=>(v-mu[d])/sd[d])),Y=MXF.map(v=>v>=LM?1:0),np=Y.slice(0,trN).reduce((a,b)=>a+b,0);
+  const pw=Math.min(25,(trN-np)/Math.max(np,1));
+  const runs=await allRuns(),prev=ft?runs[runs.length-1]:null;let w=new Array(D+1).fill(0);
+  if(prev&&prev.weights&&prev.weights.length===D+1){w=[...prev.weights];log(`Fine-tuning from saved model #${prev.id}`,'g')}else if(ft)log('No compatible saved model, training from scratch');
+  const lr=prev?.02:.05,EP=prev?60:120,f=z=>{let s=w[D];for(let d=0;d<D;d++)s+=w[d]*z[d];return s};
+  const vi=[...Array(X.length-trN).keys()].map(i=>i+trN),yv=vi.map(i=>Y[i]);
+  const curve=[];for(let ep=1;ep<=EP;ep++){const gr=new Array(D+1).fill(0);let loss=0;
+   for(let i=0;i<trN;i++){const p=sg(f(Z[i])),y=Y[i],cw=y?pw:1,er=(p-y)*cw;for(let d=0;d<D;d++)gr[d]+=er*Z[i][d];gr[D]+=er;loss-=cw*(y?Math.log(p+1e-9):Math.log(1-p+1e-9))}
+   for(let d=0;d<=D;d++)w[d]-=lr*(gr[d]/trN+(d<D?.002*w[d]:0));
+   if(ep===1||ep%20===0){const a=auc(vi.map(i=>f(Z[i])),yv);curve.push({epoch:ep,loss:loss/trN,valAuc:a});log(`epoch ${ep}/${EP} loss ${(loss/trN).toFixed(4)} val AUC ${a==null?'n/a':a.toFixed(3)}`);await tick()}}
+  const aG=auc(vi.map(i=>f(Z[i])),yv),aE=auc(vi.map(i=>X[i][4]),yv);
+  log(`Validation AUC: GNN ${aG==null?'n/a':aG.toFixed(3)} vs ETAS-like baseline ${aE==null?'n/a':aE.toFixed(3)} (0.5 = chance)`,'g');
+  /* inference at "now" */
+  const S=featsAt(now),P=prop(S),Zn=P.rows.map(r=>r.map((v,d)=>(v-mu[d])/sd[d]));
+  const pl=Zn.map(z=>sg(f(z)-Math.log(pw))),R=S.map((s,k)=>rules(s,T,bB,P.a1[k][4]));
+  const fin=pl.map((p,k)=>{let o=p/(1-p+1e-9);R[k].forEach((v,r)=>o*=1+RW[r]*v);return o/(1+o)});
+  const sc=LM<T?10**(-bB*(T-LM)):1,pT=fin.map(p=>p*sc);
+  let kt=0;pT.forEach((p,k)=>{if(p>pT[kt])kt=k});
+  const base=Math.max(Y.reduce((a,b)=>a+b,0)/Y.length,1e-3),lift=Math.max(.2,Math.min(5,fin[kt]/base));
+  const lam=nodes[kt].length/days,Mexp=Math.max(Mc,Math.min(9.5,Mc+Math.log10(Math.max(lam*30*lift,1e-3))/bB));
+  const inf=ev.map(e=>{const a=(now-e.t)/864e5;return {e,v:Math.exp(-km(e,cen[kt])/sig)*10**(.5*(e.m-Mc))/Math.pow(a+.5,1.1)}});
+  const tot=inf.reduce((a,b)=>a+b.v,0)||1,top=[...inf].sort((a,b)=>b.v-a.v);
+  const near=top.slice(0,20);let sw=0,la=0,lo=0,dz=0;near.forEach(o=>{sw+=o.v;la+=o.v*o.e.lat;lo+=o.v*o.e.lon;dz+=o.v*o.e.z});
+  const pl2={lat:nodes[kt].length?la/sw:cen[kt].lat,lon:nodes[kt].length?lo/sw:cen[kt].lon};
+  let ne=ev[0];ev.forEach(e=>{if(km(e,pl2)<km(ne,pl2))ne=e});
+  const lT=-Math.log(1-Math.min(pT[kt],.999))/H,wd=1/Math.max(lT,1e-9);
+  let pr=0;R[kt].forEach((v,r)=>{if(RW[r]*v>RW[pr]*R[kt][pr])pr=r});
+  const run={created:now,app:'Seismo-GNN v5.0',params:{T,noise,lat,lon,rad,days,fineTune:ft,finetunedFrom:prev?prev.id:null},catalog:SRC,Mc,bB,LM,
+   result:{mag:Mexp,depth:dz/sw,etaDays:wd,etaDate:wd<=365?now+wd*864e5:null,lat:pl2.lat,lon:pl2.lon,near:ne.p,precursor:RW[pr]*R[kt][pr]>.05?RN[pr]:'No dominant precursor (background rate)',pT:pT[kt],pLabel:fin[kt],node:kt},
+   rules:RN.map((n,i)=>({name:n,score:R[kt][i]})),attention:top.slice(0,20).map(o=>({t:o.e.t,m:o.e.m,infl:o.v/tot})),
+   auc:aG,aucEtas:aE,logs:LOGS.slice(),weights:w,mu,sd,grid:g,probs:pT,events:ev.map(e=>[e.t,e.lat,e.lon,e.z,e.m,e.p,e.s]),
+   model:{type:'attention-propagation GNN (2 hops) + logistic readout',features:D,epochs:EP,learningRate:lr,classWeight:pw,trainWindows:X.length/N,trainSamples:trN,valSamples:X.length-trN,positives:np,horizonDays:H,lookbackDays:Lb,gridNodes:N,attentionSigmaKm:sig},
+   curve,ruleNames:RN,ruleWeights:RW,
+   nodes:S.map((s,k)=>({k,lat:cen[k].lat,lon:cen[k].lon,events:nodes[k].length,stats:{c7:s.c7,c30:s.c30,pv:s.pv,mx:s.mx,b:s.b,eta:s.eta},rules:R[k],pGNN:pl[k],pFinal:fin[k],pTarget:pT[k]}))};
+  log('Analysis complete. Press SAVE RESULT to keep it on this device.','g');renderRun(run,false);setStatus('COMPLETE','ok');
+ }catch(e){log(e.message,'e');setStatus('ERROR','err')}
+ busy=false;$('#go').disabled=false;
+}
+
+function renderRun(r,fromSaved){
+ CUR=r;const p=r.params,x=r.result,sb=$('#save');sb.disabled=!!r.id;sb.textContent=r.id?`SAVED (#${r.id})`:'SAVE RESULT';
+ if(fromSaved){$(`input[name=tm][value="${p.T}"]`).checked=true;$(`input[name=nz][value="${p.noise?1:0}"]`).checked=true;$('#lat').value=p.lat;$('#lon').value=p.lon;$('#rad').value=p.rad;$('#days').value=p.days;$('#ft').checked=!!p.fineTune;
+  $('#logs').innerHTML='';r.logs.forEach(l=>{const d=document.createElement('div');d.textContent='> '+l[0];if(l[1])d.className=l[1];$('#logs').append(d)});setStatus('LOADED','ok')}
+ $('#r-mag').textContent='M'+x.mag.toFixed(1);$('#r-depth').textContent=x.depth.toFixed(0)+' km';
+ $('#r-eta').textContent=x.etaDate?`~${Math.max(1,Math.round(x.etaDays))} d (${day(x.etaDate)})`:'> 1 year';
+ $('#r-prob').textContent=(x.pT*100).toFixed(x.pT<.1?2:1)+'%';
+ $('#r-loc').textContent=`${x.lat.toFixed(2)}°, ${x.lon.toFixed(2)}° · near ${x.near}`;$('#r-prec').textContent=x.precursor;
+ $('#r-skill').textContent=`GNN ${r.auc==null?'n/a':r.auc.toFixed(3)} vs ETAS-like ${r.aucEtas==null?'n/a':r.aucEtas.toFixed(3)}`+(r.LM<p.T?` (trained on M${r.LM.toFixed(1)}+)`:'');
+ $('#rules').innerHTML=r.rules.map(u=>`<div class="rule ${u.score>.35?'on':''}"><span>${esc(u.name)}</span><div class="bar"><i style="width:${u.score*100}%"></i></div><span>${(u.score*100).toFixed(0)}</span></div>`).join('')+'<p class="mu">Rules above 35 raise the GNN odds for the highest-risk cell.</p>';
+ $('#att').innerHTML=r.attention.slice(0,8).map(a=>`<tr><td>${day(a.t)}</td><td style="color:${mcol(a.m)}">${a.m.toFixed(1)}</td><td>${(a.infl*100).toFixed(1)}%<div class="bar"><i style="width:${Math.min(100,a.infl*400)}%"></i></div></td></tr>`).join('');
+ ready(()=>{
+  const g=r.grid,mp=Math.max(...r.probs,1e-9);
+  setSrc('fc-cells',fcol(r.probs.map((v,k)=>{const la=g.lat0+Math.floor(k/5)*g.dlat,lo=g.lon0+(k%5)*g.dlon;return poly([[lo,la],[lo+g.dlon,la],[lo+g.dlon,la+g.dlat],[lo,la+g.dlat],[lo,la]],{v,r:v/mp,top:k===x.node})})));
+  setSrc('fc-ev',fcol(r.events.slice(-4000).map(e=>pt(e[2],e[1],{m:e[4],p:e[5]||'',t:e[0],z:e[3],s:e[6]||''}))));
+  setSrc('fc-focus',fcol([pt(x.lon,x.lat)]));
+  setSrc('fc-region',fcol([ring(circ(p.lat,p.lon,p.rad*111.19))]));
+  map.fitBounds([[g.lon0,g.lat0],[g.lon0+5*g.dlon,g.lat0+5*g.dlat]],{padding:30});
+ });
+}
+
+/* ---------- Saved results ---------- */
+async function loadSaved(){
+ const rs=(await allRuns()).reverse();
+ $('#sbody').innerHTML=rs.map(r=>`<tr><td>${day(r.created)}<br><span class="mu">M${r.params.T}+ · ${r.params.lat},${r.params.lon}</span></td><td>M${r.result.mag.toFixed(1)}<br><span class="mu">AUC ${r.auc==null?'n/a':r.auc.toFixed(2)}</span></td><td><button class="btn sm" data-a="l" data-i="${r.id}">Load</button> <button class="btn sec sm" data-a="v" data-i="${r.id}">Details</button> <button class="btn sec sm" data-a="x" data-i="${r.id}">JSON</button> <button class="btn sec sm" data-a="c" data-i="${r.id}">CSV</button> <button class="btn sec sm" data-a="d" data-i="${r.id}">Delete</button></td></tr>`).join('')||'<tr><td class="mu">Nothing saved yet. Run an analysis.</td></tr>';
+}
+const dl=(o,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([typeof o==='string'?o:JSON.stringify(o)],{type:typeof o==='string'?'text/csv':'application/json'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
+$('#sbody').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.i;
+ if(b.dataset.a==='l'){renderRun(await getRun(id),true);$$('.tab')[0].click()}
+ if(b.dataset.a==='x')dl(await getRun(id),'seismo-run-'+id+'.json');
+ if(b.dataset.a==='c'){const r=await getRun(id);dl(csv(r),'seismo-nodes-'+id+'.csv')}
+ if(b.dataset.a==='v')detail(await getRun(id));
+ if(b.dataset.a==='d'&&confirm('Delete this saved result?')){await delRun(id);loadSaved()}};
+const csv=r=>['node,lat,lon,events,pGNN,pFinal,pTarget7d',...(r.nodes||[]).map(n=>[n.k,n.lat,n.lon,n.events,n.pGNN,n.pFinal,n.pTarget].join(','))].join('\n');
+function detail(r){
+ const f=v=>v==null?'-':typeof v==='number'?+v.toFixed(4):v,kv=o=>Object.entries(o).map(([k,v])=>`<tr><td class="mu">${esc(k)}</td><td>${esc(f(v))}</td></tr>`).join(''),x=r.result;
+ $('#sdet').innerHTML=`<h2 style="margin-top:12px">Run #${r.id} · ${new Date(r.created).toUTCString()}</h2><h3>Inputs</h3><table>${kv({...r.params,catalog:r.catalog||'',completenessMc:r.Mc,bValueBaseline:r.bB,trainedOnMag:r.LM})}</table><h3>Outputs</h3><table>${kv({magnitude:x.mag,depthKm:x.depth,etaDays:x.etaDays,etaDate:x.etaDate?day(x.etaDate):'> 1 year',lat:x.lat,lon:x.lon,nearest:x.near,precursor:x.precursor,pTarget7d:x.pT,pLabel7d:x.pLabel,aucGNN:r.auc,aucETAS:r.aucEtas})}</table><h3>Rules</h3><table>${kv(Object.fromEntries(r.rules.map(u=>[u.name,u.score])))}</table><h3>Model</h3><table>${kv(r.model||{})}</table><p class="mu">The JSON export also holds all events, model weights, per-cell predictions, training curve and logs.</p>`;
+}
+$('#sexp').onclick=async()=>dl(await allRuns(),'seismo-all-runs.json');
+
+/* ---------- Wiring ---------- */
+$('#launch').onclick=()=>{$('#home').hidden=true;$('#app').hidden=false;if(!map){initMap();const t=new Date();$('#ht').value=day(t);$('#hf').value=day(t-30*864e5)}else map.resize()};
+$('#home-btn').onclick=()=>{$('#app').hidden=true;$('#home').hidden=false};
+$$('.tab').forEach(b=>b.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.t);
+ pick=b.dataset.t==='hist'?'hs':'fc';
+ ready(()=>showTab(pick));
+ if(b.dataset.t==='saved')loadSaved()});
+$('#bm').onchange=e=>useBase(e.target.value);$('#save').onclick=async()=>{if(!CUR||CUR.id)return;const b=$('#save');b.disabled=true;
+ try{CUR.logs=LOGS.slice();CUR.logs.push(['Saved to IndexedDB','g']);const id=await saveRun(CUR);CUR.id=id;b.textContent=`SAVED (#${id})`;log(`Saved to IndexedDB (#${id}) with all inputs and outputs.`,'g')}
+ catch(e){b.disabled=false;log('IndexedDB save failed: '+e.message,'e')}};
+$('#go').onclick=run;$('#hgo').onclick=hist;$('#hsort').onchange=drawHist;$('#qgo').onclick=findPlace;$('#q').onkeydown=e=>{if(e.key==='Enter')findPlace()};
+</script></body></html>
